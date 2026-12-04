@@ -100,6 +100,36 @@ body {
   gap: 14px;
 }
 
+.login-notice {
+  background: #FFF4EC;
+  border: 1.5px solid #FFB380;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #7A2E0E;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.login-notice strong {
+  display: block;
+  font-size: 0.92rem;
+  margin-bottom: 4px;
+  color: #D9480F;
+}
+
+.login-notice p {
+  margin-bottom: 6px;
+}
+
+.login-notice p:last-child {
+  margin-bottom: 0;
+}
+
+.login-notice-sub {
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+
 .login-error {
   color: #C92A42;
   background: #FFE8EC;
