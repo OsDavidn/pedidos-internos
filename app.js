@@ -4,6 +4,7 @@
   const STORAGE_HISTORY = 'pedidos_express_history_v1';
   const STORAGE_SEQ = 'pedidos_express_seq_v1';
   const STORAGE_SELLER = 'pedidos_internos_seller_v1';
+  const STORAGE_AUTH = 'pedidos_internos_auth_v1';
 
   const fmtCOP = new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -41,7 +42,8 @@
     lastOrderCode: null,
     waStatus: 'disconnected',
     waUser: null,
-    waQrDataUrl: null
+    waQrDataUrl: null,
+    authToken: localStorage.getItem(STORAGE_AUTH) || ''
   };
 
   function loadHistory() {
@@ -60,6 +62,12 @@
 
   // Referencias DOM
   const els = {
+    loginScreen: document.getElementById('loginScreen'),
+    loginForm: document.getElementById('loginForm'),
+    inputLoginPass: document.getElementById('inputLoginPass'),
+    loginError: document.getElementById('loginError'),
+    btnLogoutApp: document.getElementById('btnLogoutApp'),
+
     appShell: document.querySelector('.app-shell'),
     currentOrderCode: document.getElementById('currentOrderCode'),
     historyCount: document.getElementById('historyCount'),
@@ -674,10 +682,90 @@
     }
   }
 
+  // --- Autenticación de acceso ---
+  let waPollTimer = null;
+
+  function unlockApp() {
+    els.loginScreen.hidden = true;
+    els.appShell.hidden = false;
+    fetchWaStatus();
+    if (!waPollTimer) {
+      waPollTimer = setInterval(fetchWaStatus, 3500);
+    }
+  }
+
+  function lockApp() {
+    state.authToken = '';
+    localStorage.removeItem(STORAGE_AUTH);
+    if (waPollTimer) {
+      clearInterval(waPollTimer);
+      waPollTimer = null;
+    }
+    els.appShell.hidden = true;
+    els.loginScreen.hidden = false;
+    els.inputLoginPass.value = '';
+    els.inputLoginPass.focus();
+  }
+
+  async function initAuth() {
+    if (state.authToken) {
+      try {
+        const res = await fetch('/api/auth/check', {
+          headers: { 'x-auth-token': state.authToken }
+        });
+        if (res.ok) {
+          unlockApp();
+          return;
+        }
+      } catch {
+        unlockApp();
+        return;
+      }
+    }
+    lockApp();
+  }
+
+  els.loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    els.loginError.hidden = true;
+    const password = els.inputLoginPass.value.trim();
+    if (!password) return;
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const json = await res.json();
+      if (res.ok && json.ok && json.token) {
+        state.authToken = json.token;
+        localStorage.setItem(STORAGE_AUTH, json.token);
+        unlockApp();
+        return;
+      }
+      els.loginError.hidden = false;
+    } catch {
+      els.loginError.textContent = 'No se pudo conectar con el servidor.';
+      els.loginError.hidden = false;
+    }
+  });
+
+  if (els.btnLogoutApp) {
+    els.btnLogoutApp.addEventListener('click', lockApp);
+  }
+
   // --- Integración WhatsApp Automático (Node.js + QR) ---
   async function fetchWaStatus() {
+    if (!state.authToken) return;
     try {
-      const res = await fetch('/api/whatsapp/status');
+      const res = await fetch('/api/whatsapp/status', {
+        headers: { 'x-auth-token': state.authToken }
+      });
+      if (res.status === 401) {
+        lockApp();
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
       state.waStatus = data.status || 'disconnected';
@@ -725,7 +813,10 @@
         logoutBtn.addEventListener('click', async () => {
           logoutBtn.disabled = true;
           logoutBtn.textContent = 'Cerrando sesión...';
-          await fetch('/api/whatsapp/logout', { method: 'POST' });
+          await fetch('/api/whatsapp/logout', {
+            method: 'POST',
+            headers: { 'x-auth-token': state.authToken }
+          });
           setTimeout(fetchWaStatus, 1000);
         });
       }
@@ -765,7 +856,10 @@
   async function sendImageViaServer(order, dataUrl) {
     const res = await fetch('/api/whatsapp/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-auth-token': state.authToken
+      },
       body: JSON.stringify({
         phone: `${order.indicativo}${order.celular}`,
         imageBase64: dataUrl,
@@ -779,8 +873,7 @@
     return json;
   }
 
-  fetchWaStatus();
-  setInterval(fetchWaStatus, 3500);
+  initAuth();
 
   // Acción principal: Enviar automático (si vinculado) o Copiar/Abrir
   els.btnSendWhatsApp.addEventListener('click', async () => {

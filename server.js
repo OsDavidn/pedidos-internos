@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const crypto = require('crypto');
 const QRCode = require('qrcode');
 const pino = require('pino');
 const {
@@ -12,7 +13,30 @@ const {
 } = require('@whiskeysockets/baileys');
 
 const PORT = process.env.PORT || 8765;
+const ACCESS_PASSWORD = process.env.ACCESS_PASSWORD || '1992';
+const AUTH_SECRET = process.env.AUTH_SECRET || 'pedidos-internos-secret-key-2026';
 const SESSION_DIR = path.join(__dirname, '.wa_session');
+
+function signToken(payload) {
+  const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(data).digest('base64url');
+  return `${data}.${sig}`;
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return false;
+  const [data, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', AUTH_SECRET).update(data).digest('base64url');
+  return sig === expected;
+}
+
+function requireAuth(req, res, next) {
+  const token = req.headers['x-auth-token'];
+  if (!verifyToken(token)) {
+    return res.status(401).json({ ok: false, error: 'No autorizado. Inicia sesión.' });
+  }
+  next();
+}
 
 const app = express();
 app.use(express.json({ limit: '15mb' }));
@@ -97,11 +121,24 @@ async function startWhatsApp() {
   }
 }
 
-app.get('/api/whatsapp/status', (req, res) => {
+app.post('/api/auth/login', (req, res) => {
+  const { password } = req.body || {};
+  if (String(password || '').trim() !== ACCESS_PASSWORD) {
+    return res.status(401).json({ ok: false, error: 'Contraseña incorrecta.' });
+  }
+  const token = signToken({ role: 'seller', iat: Date.now() });
+  res.json({ ok: true, token });
+});
+
+app.get('/api/auth/check', requireAuth, (req, res) => {
+  res.json({ ok: true });
+});
+
+app.get('/api/whatsapp/status', requireAuth, (req, res) => {
   res.json(waState);
 });
 
-app.post('/api/whatsapp/logout', async (req, res) => {
+app.post('/api/whatsapp/logout', requireAuth, async (req, res) => {
   try {
     if (sock) {
       await sock.logout().catch(() => {});
@@ -115,7 +152,7 @@ app.post('/api/whatsapp/logout', async (req, res) => {
   }
 });
 
-app.post('/api/whatsapp/send', async (req, res) => {
+app.post('/api/whatsapp/send', requireAuth, async (req, res) => {
   try {
     if (!sock || waState.status !== 'connected') {
       return res.status(400).json({

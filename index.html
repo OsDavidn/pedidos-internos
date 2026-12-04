@@ -12,7 +12,33 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Pantalla de Inicio de Sesión -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <h1>Pedidos Internos</h1>
+        <p>Ingresa la contraseña de acceso</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <div class="field">
+          <label for="inputLoginPass">Contraseña</label>
+          <input type="password" id="inputLoginPass" inputmode="numeric" placeholder="••••" autocomplete="current-password" required />
+        </div>
+        <p id="loginError" class="login-error" hidden>Contraseña incorrecta.</p>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-purple btn-block">
+          Ingresar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" hidden>
     <!-- Header con degradado naranja-coral -->
     <header class="app-header">
       <div class="header-top">
@@ -35,6 +61,7 @@
             <span id="waStatusText">Vincular WhatsApp</span>
           </button>
           <div class="order-badge" id="currentOrderCode">PI-0001</div>
+          <button type="button" class="wa-status-pill" id="btnLogoutApp" title="Cerrar sesión de la app">Salir</button>
         </div>
       </div>
 
