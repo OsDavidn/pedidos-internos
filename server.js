@@ -63,15 +63,20 @@ async function startWhatsApp() {
     waState.error = null;
 
     const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
-    const { version } = await fetchLatestBaileysVersion();
-
-    sock = makeWASocket({
-      version,
+    let waSocketOpts = {
       auth: state,
       logger: pino({ level: 'silent' }),
       printQRInTerminal: false,
       browser: ['Pedidos Internos', 'Chrome', '1.0.0']
-    });
+    };
+    try {
+      const { version } = await fetchLatestBaileysVersion();
+      waSocketOpts.version = version;
+    } catch (verErr) {
+      console.warn('No se pudo consultar última versión Baileys, usando default:', verErr.message);
+    }
+
+    sock = makeWASocket(waSocketOpts);
 
     sock.ev.on('creds.update', saveCreds);
 

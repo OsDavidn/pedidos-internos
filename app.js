@@ -43,6 +43,7 @@
     waStatus: 'disconnected',
     waUser: null,
     waQrDataUrl: null,
+    waError: null,
     authToken: localStorage.getItem(STORAGE_AUTH) || ''
   };
 
@@ -771,6 +772,7 @@
       state.waStatus = data.status || 'disconnected';
       state.waUser = data.user || null;
       state.waQrDataUrl = data.qrDataUrl || null;
+      state.waError = data.error || null;
       updateWaUI();
     } catch {
       // Servidor Node.js no disponible (modo estático)
@@ -834,8 +836,13 @@
       return;
     }
 
+    const errHtml = state.waError
+      ? `<p style="color:#C92A42;margin-top:8px;font-size:0.8rem;">Detalle: ${state.waError}</p>`
+      : '';
+
     els.waModalBody.innerHTML = `
       <p>Conectando con el servicio de WhatsApp... Espera unos segundos para generar el código QR.</p>
+      ${errHtml}
     `;
   }
 
