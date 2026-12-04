@@ -1,0 +1,16 @@
+{
+  "name": "Pedidos Internos",
+  "short_name": "Pedidos Internos",
+  "description": "Aplicación rápida para toma de pedidos y envío de soporte por WhatsApp",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F3F4FA",
+  "theme_color": "#FF6B35",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23FF9A3C'/><stop offset='100%25' stop-color='%23F4435C'/></linearGradient></defs><rect width='192' height='192' rx='42' fill='url(%23g)'/><path d='M52 64h88l-10 68H62L52 64z' fill='none' stroke='%23fff' stroke-width='12' stroke-linejoin='round'/><circle cx='96' cy='98' r='16' fill='%236C1CD2' stroke='%23fff' stroke-width='6'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

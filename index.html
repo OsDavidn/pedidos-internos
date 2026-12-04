@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FF6B35" />
+  <title>Pedidos Internos — Toma de Pedidos</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header con degradado naranja-coral -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>Pedidos Internos</h1>
+            <p class="subtitle">Soporte directo por WhatsApp</p>
+          </div>
+        </div>
+        <div class="header-badges">
+          <button type="button" class="wa-status-pill is-offline" id="btnWaStatus" title="Configurar WhatsApp Automático">
+            <span class="wa-dot"></span>
+            <span id="waStatusText">Vincular WhatsApp</span>
+          </button>
+          <div class="order-badge" id="currentOrderCode">PI-0001</div>
+        </div>
+      </div>
+
+      <!-- Navegación tipo píldora -->
+      <nav class="tab-nav" role="tablist">
+        <button class="tab-btn active" id="tabNuevo" data-tab="nuevo" role="tab" aria-selected="true">
+          Nuevo Pedido
+        </button>
+        <button class="tab-btn" id="tabHistorial" data-tab="historial" role="tab" aria-selected="false">
+          Historial <span class="badge-count" id="historyCount">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <!-- VISTA: NUEVO PEDIDO -->
+      <section id="viewNuevo" class="tab-view active">
+        <!-- 1. Datos del Cliente -->
+        <div class="card">
+          <div class="card-header">
+            <span class="step-pill">1</span>
+            <h2>Datos del Cliente</h2>
+          </div>
+
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="inputVendedor">Vendedor <span class="req">*</span></label>
+              <input type="text" id="inputVendedor" placeholder="Ej. Ana María (se recuerda en este equipo)" autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <label for="inputCedula">Cédula <span class="req">*</span></label>
+              <input type="tel" id="inputCedula" inputmode="numeric" placeholder="Ej. 1020304050" autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <label for="inputNombre">Nombre completo <span class="req">*</span></label>
+              <input type="text" id="inputNombre" placeholder="Ej. María Gómez" autocomplete="off" />
+            </div>
+
+            <div class="field field-full">
+              <label for="inputCelular">Celular WhatsApp del cliente <span class="req">*</span></label>
+              <div class="phone-row">
+                <select id="selectIndicativo" aria-label="Indicativo de país">
+                  <option value="57" selected>🇨🇴 +57</option>
+                  <option value="1">🇺🇸 +1</option>
+                  <option value="52">🇲🇽 +52</option>
+                  <option value="51">🇵🇪 +51</option>
+                  <option value="593">🇪🇨 +593</option>
+                  <option value="34">🇪🇸 +34</option>
+                </select>
+                <input type="tel" id="inputCelular" inputmode="numeric" placeholder="Ej. 3001234567" autocomplete="off" />
+              </div>
+              <small class="hint">La imagen del comprobante se enviará a este número.</small>
+            </div>
+
+            <div class="field field-full">
+              <label>Forma de pago <span class="req">*</span></label>
+              <div class="payment-toggle" role="radiogroup" aria-label="Forma de pago">
+                <label class="pay-option">
+                  <input type="radio" name="formaPago" value="Contado" checked />
+                  <span>💵 Contado</span>
+                </label>
+                <label class="pay-option">
+                  <input type="radio" name="formaPago" value="Crédito" />
+                  <span>💳 Crédito</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field field-full">
+              <label for="inputObservaciones">Observaciones</label>
+              <textarea id="inputObservaciones" rows="2" placeholder="Ej. Dirección, horario de entrega o nota adicional (opcional)"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Referencia y Valor -->
+        <div class="card">
+          <div class="card-header">
+            <span class="step-pill">2</span>
+            <h2>Referencia y Precio</h2>
+          </div>
+
+          <div class="ref-price-split">
+            <!-- Columna izquierda: Referencias -->
+            <div class="split-col">
+              <label class="section-label">Selecciona una referencia</label>
+              <div class="ref-grid" id="refGrid">
+                <button type="button" class="ref-card" data-ref="Artículo Hogar">
+                  <span class="ref-emoji">🏠</span>
+                  <span class="ref-name">Artículo Hogar</span>
+                </button>
+                <button type="button" class="ref-card" data-ref="Artículo Bebé">
+                  <span class="ref-emoji">🍼</span>
+                  <span class="ref-name">Artículo Bebé</span>
+                </button>
+                <button type="button" class="ref-card" data-ref="Artículo Hobbies">
+                  <span class="ref-emoji">🎨</span>
+                  <span class="ref-name">Artículo Hobbies</span>
+                </button>
+                <button type="button" class="ref-card" data-ref="Artículo Textil">
+                  <span class="ref-emoji">👕</span>
+                  <span class="ref-name">Artículo Textil</span>
+                </button>
+              </div>
+              <div class="field">
+                <label for="inputCustomRef">O escribe otra referencia</label>
+                <input type="text" id="inputCustomRef" placeholder="Ej. Artículo Cocina" autocomplete="off" />
+              </div>
+            </div>
+
+            <!-- Columna derecha: Precios -->
+            <div class="split-col">
+              <label class="section-label">Lista de precios rápida</label>
+              <div class="price-grid" id="priceGrid">
+                <button type="button" class="price-chip" data-price="5000">$5.000</button>
+                <button type="button" class="price-chip" data-price="10000">$10.000</button>
+                <button type="button" class="price-chip" data-price="15000">$15.000</button>
+                <button type="button" class="price-chip" data-price="20000">$20.000</button>
+                <button type="button" class="price-chip" data-price="50000">$50.000</button>
+                <button type="button" class="price-chip" data-price="100000">$100.000</button>
+                <button type="button" class="price-chip" data-price="150000">$150.000</button>
+              </div>
+              <div class="field">
+                <label for="inputCustomPrice">O digita otro valor ($)</label>
+                <input type="number" id="inputCustomPrice" inputmode="numeric" min="100" step="100" placeholder="Ej. 35000" />
+              </div>
+            </div>
+          </div>
+
+          <div class="qty-add-row">
+            <div class="field">
+              <label>Cantidad</label>
+              <div class="qty-control">
+                <button type="button" id="btnQtyMinus" aria-label="Disminuir cantidad">−</button>
+                <input type="number" id="inputQty" value="1" min="1" max="999" inputmode="numeric" />
+                <button type="button" id="btnQtyPlus" aria-label="Aumentar cantidad">+</button>
+              </div>
+            </div>
+
+            <button type="button" id="btnAddItem" class="btn btn-purple btn-add-main">
+              + Agregar al pedido
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Resumen del Pedido -->
+        <div class="card card-full-span">
+          <div class="card-header">
+            <span class="step-pill">3</span>
+            <h2>Resumen del Pedido</h2>
+            <button type="button" id="btnClearCart" class="btn-text-danger" hidden>Limpiar</button>
+          </div>
+
+          <div id="cartEmpty" class="empty-state">
+            <p>Aún no has agregado artículos al pedido.</p>
+          </div>
+
+          <ul id="cartList" class="cart-list"></ul>
+
+          <div class="total-banner">
+            <span>TOTAL DEL PEDIDO</span>
+            <strong id="cartTotal">$0</strong>
+          </div>
+
+          <div class="actions-stack">
+            <button type="button" id="btnSendWhatsApp" class="btn btn-whatsapp btn-block">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
+                <path d="M12.03 2a10 10 0 0 0-8.6 15.1L2 22l5.05-1.32A10 10 0 1 0 12.03 2zm5.8 14.12c-.25.7-1.45 1.34-2 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.02-1.3-4.99-4.35-5.14-4.55-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.53.25.61.86 2.1.94 2.25.08.15.13.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.32-.13.62.18.3.78 1.29 1.68 2.09 1.15 1.03 2.13 1.35 2.43 1.5.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.68-.15.28.1 1.77.84 2.07.99.3.15.5.22.58.35.08.13.08.73-.17 1.43z"/>
+              </svg>
+              <span id="btnSendWaLabel">Enviar Imagen por WhatsApp</span>
+            </button>
+
+            <label class="open-wa-check">
+              <input type="checkbox" id="chkOpenWhatsApp" />
+              <span>Abrir chat del cliente automáticamente en:</span>
+              <select id="selectWaMode" class="wa-mode-select" aria-label="Dónde abrir WhatsApp">
+                <option value="desktop">App WhatsApp (sin pestaña)</option>
+                <option value="web">WhatsApp Web (misma pestaña)</option>
+              </select>
+            </label>
+
+            <div class="secondary-actions">
+              <button type="button" id="btnShareNative" class="btn btn-outline-purple">
+                Compartir Imagen
+              </button>
+              <button type="button" id="btnDownloadPng" class="btn btn-outline-orange">
+                Descargar PNG
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista previa del comprobante generado -->
+        <div class="card receipt-preview-card card-full-span" id="receiptPreviewCard" hidden>
+          <div class="card-header">
+            <span class="step-pill">✓</span>
+            <h2>Imagen del Comprobante</h2>
+          </div>
+          <p class="preview-hint" id="clipboardStatusMsg">Comprobante listo.</p>
+          <div class="receipt-img-wrap">
+            <img id="receiptPreviewImg" alt="Comprobante del pedido" />
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: HISTORIAL -->
+      <section id="viewHistorial" class="tab-view">
+        <div class="card">
+          <div class="history-toolbar">
+            <input type="search" id="searchHistory" placeholder="Buscar por cédula, nombre o # pedido..." />
+            <button type="button" id="btnExportCsv" class="btn btn-purple btn-sm">
+              Exportar Excel (.csv)
+            </button>
+          </div>
+
+          <div id="historyEmpty" class="empty-state">
+            <p>Todavía no hay pedidos guardados en el historial.</p>
+          </div>
+
+          <div class="excel-table-wrap" id="historyTableWrap" hidden>
+            <table class="excel-table">
+              <thead>
+                <tr>
+                  <th>Consecutivo</th>
+                  <th>Vendedor</th>
+                  <th>Fecha</th>
+                  <th>Estado</th>
+                  <th>Pago</th>
+                  <th>Cédula</th>
+                  <th>Nombre</th>
+                  <th>Celular</th>
+                  <th>Referencia</th>
+                  <th class="num">Cant.</th>
+                  <th class="num">V. Unitario</th>
+                  <th class="num">Subtotal</th>
+                  <th class="num">Total Pedido</th>
+                  <th>Observaciones</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="historyList"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal de vinculación WhatsApp QR -->
+  <div id="waModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Vincular WhatsApp Automático</h3>
+        <button type="button" id="btnCloseWaModal" class="btn-close-modal" aria-label="Cerrar">×</button>
+      </div>
+      <div id="waModalBody" class="modal-body">
+        <p>Cargando estado de WhatsApp...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificación -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Canvas oculto para renderizar el comprobante PNG -->
+  <canvas id="receiptCanvas" width="720" height="960" hidden></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
