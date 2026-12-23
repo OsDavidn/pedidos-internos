@@ -894,17 +894,38 @@
       els.btnSendWhatsApp.disabled = true;
       els.btnSendWaLabel.textContent = 'Enviando imagen...';
       try {
-        await sendImageViaServer(order, dataUrl);
+        const sendRes = await sendImageViaServer(order, dataUrl);
+        if (sendRes.fallbackTextOnly) {
+          downloadBlob(blob, `${order.code}.png`);
+          showReceiptPreview(
+            dataUrl,
+            blob,
+            order.code,
+            `⚠️ Se envió el resumen en texto a +${order.indicativo} ${order.celular}, pero WhatsApp rechazó la imagen (${sendRes.warning}). Se descargó ${order.code}.png como respaldo.`
+          );
+          commitOrderToHistory(order);
+          showToast(`Pedido ${order.code} guardado y texto enviado`);
+        } else {
+          showReceiptPreview(
+            dataUrl,
+            blob,
+            order.code,
+            `✅ ¡Imagen ${order.code} enviada automáticamente al WhatsApp +${order.indicativo} ${order.celular}!`
+          );
+          commitOrderToHistory(order);
+          showToast(`¡Comprobante ${order.code} enviado automáticamente!`);
+        }
+      } catch (err) {
+        const copied = await copyImageToClipboard(blob);
+        if (!copied) downloadBlob(blob, `${order.code}.png`);
         showReceiptPreview(
           dataUrl,
           blob,
           order.code,
-          `✅ ¡Imagen ${order.code} enviada automáticamente al WhatsApp +${order.indicativo} ${order.celular}!`
+          `⚠️ Pedido ${order.code} guardado en Historial, pero falló el envío automático (${err.message}). La imagen quedó ${copied ? 'copiada (Ctrl+V)' : 'descargada'} para enviarla manualmente.`
         );
         commitOrderToHistory(order);
-        showToast(`¡Comprobante ${order.code} enviado automáticamente!`);
-      } catch (err) {
-        showToast(err.message);
+        showToast(`Pedido guardado, pero falló WhatsApp: ${err.message}`);
       } finally {
         els.btnSendWhatsApp.disabled = false;
         updateWaUI();

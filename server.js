@@ -167,7 +167,10 @@ app.post('/api/whatsapp/send', requireAuth, async (req, res) => {
     }
 
     const { phone, imageBase64, caption } = req.body || {};
-    const digits = String(phone || '').replace(/\D/g, '');
+    let digits = String(phone || '').replace(/\D/g, '');
+    if (digits.startsWith('5757') && digits.length === 14) {
+      digits = digits.slice(2);
+    }
     if (!digits || digits.length < 8) {
       return res.status(400).json({ ok: false, error: 'Número celular inválido.' });
     }
@@ -189,16 +192,32 @@ app.post('/api/whatsapp/send', requireAuth, async (req, res) => {
           error: `El número +${digits} no tiene cuenta de WhatsApp registrada.`
         });
       }
-    } catch {
-      // Continuar con JID estándar si onWhatsApp falla
+    } catch (checkErr) {
+      console.warn('onWhatsApp falló, usando JID estándar:', checkErr.message);
     }
 
-    await sock.sendMessage(targetJid, {
-      image: imgBuffer,
-      caption: caption || ''
-    });
-
-    res.json({ ok: true, jid: targetJid });
+    try {
+      await sock.sendMessage(targetJid, {
+        image: imgBuffer,
+        mimetype: 'image/png',
+        caption: caption || ''
+      });
+      return res.json({ ok: true, jid: targetJid });
+    } catch (imgErr) {
+      console.error('Error enviando imagen Baileys, intentando solo texto:', imgErr);
+      try {
+        await sock.sendMessage(targetJid, { text: caption || '' });
+        return res.json({
+          ok: true,
+          jid: targetJid,
+          fallbackTextOnly: true,
+          warning: imgErr.message || 'No se pudo adjuntar la imagen'
+        });
+      } catch (txtErr) {
+        console.error('Error enviando texto fallback:', txtErr);
+        throw imgErr;
+      }
+    }
   } catch (err) {
     console.error('Error enviando WhatsApp:', err);
     res.status(500).json({ ok: false, error: err.message || 'Error al enviar mensaje' });
